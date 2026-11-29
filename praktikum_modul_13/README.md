@@ -5,7 +5,7 @@
 | **Studi Kasus** | Sistem Pendataan & Verifikasi Bantuan Sosial (`tepatsasar`) |
 | **Database Sumber** | MySQL (RDBMS) — `tepatsasar_modul10` |
 | **Database Target** | Apache Cassandra 5.0 (Wide-Column NoSQL) — `tepatsasar_cassandra` |
-| **Volume Data** | 708.350 baris (250.004 warga, 375.009 pengajuan, 83.337 verifikasi) |
+| **Volume Data** | 708.350 baris data dummy hasil looping (250.004 warga, 375.009 pengajuan, 83.337 verifikasi) |
 | **Nama / NIM** | Evan Bhagaskara — 264311068<br>Ikhzaniero Ardyana Juniar — 264311070<br>Muhammad Andy Dwi Subandi — 264311076 |
 | **Kelas / Kelompok** | *(IC / Kelompok 7)* |
 
