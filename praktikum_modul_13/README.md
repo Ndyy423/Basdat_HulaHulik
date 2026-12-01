@@ -5,7 +5,7 @@
 | **Studi Kasus** | Sistem Pendataan & Verifikasi Bantuan Sosial (`tepatsasar`) |
 | **Database Sumber** | MySQL (RDBMS) — `tepatsasar_utama` |
 | **Database Target** | Apache Cassandra 5.0 (Wide-Column NoSQL) — `tepatsasar_cassandra` |
-| **Volume Data** | 38 baris data dummy (15 warga, 15 pengajuan, 8 verifikasi), hasil reduksi dari dataset awal 708.350 baris |
+| **Volume Data** | 38 baris data dummy (15 warga, 15 pengajuan, 8 verifikasi) |
 | **Nama / NIM** | Evan Bhagaskara — 264311068<br>Ikhzaniero Ardyana Juniar — 264311070<br>Muhammad Andy Dwi Subandi — 264311076 |
 | **Kelas / Kelompok** | *(IC / Kelompok 7)* |
 
@@ -28,7 +28,7 @@
 ## 1. Latar Belakang & Tujuan Migrasi
 
 ### 1.1 Permasalahan pada Model Relasional (MySQL)
-Sistem pendataan bantuan sosial (`tepatsasar_utama`) menyimpan data kependudukan warga rentan, riwayat pengajuan bantuan, serta catatan verifikasi lapangan dalam skema relasional ternormalisasi. Pada skala dataset besar (dataset awal mencapai **708.350 baris**, kemudian direduksi menjadi **38 baris** pada database `tepatsasar_utama` agar praktikum lebih ringan dijalankan), beberapa pola pembacaan utama mengalami penurunan efisiensi:
+Sistem pendataan bantuan sosial (`tepatsasar_utama`) menyimpan data kependudukan warga rentan, riwayat pengajuan bantuan, serta catatan verifikasi lapangan dalam skema relasional ternormalisasi. Pada skala data yang besar, beberapa pola pembacaan utama berpotensi mengalami penurunan efisiensi:
 1. **Ketergantungan Operasi `JOIN`:** Menampilkan riwayat pengajuan bantuan beserta identitas lengkap warga (`nik`, `nama`, `kategori_kerentanan`) mewajibkan penggabungan tabel `pengajuan_bantuan` dan `warga` pada setiap permintaan baca.
 2. **Pengurutan Kronologis Berulang:** Riwayat pengajuan dan hasil verifikasi lapangan harus selalu diurutkan dari tanggal terbaru (*descending*), yang membebani indeks B-Tree saat volume transaksi bertambah.
 3. **Skalabilitas Horizontal:** Arsitektur *single-node* RDBMS memiliki keterbatasan ketika beban penulisan (*write-heavy*) dari banyak petugas lapangan meningkat secara bersamaan.
@@ -187,4 +187,4 @@ Seluruh bukti tersimpan di folder `evidence/screenshots/`:
 
 1. Proses migrasi database dari MySQL (`tepatsasar_utama`) ke Apache Cassandra 5.0 (`tepatsasar_cassandra`) berhasil memindahkan seluruh **38 baris** data dengan tingkat akurasi **100% valid** pada ketiga tabel utama.
 2. Penerapan *Query-Driven Modeling* dan denormalisasi terbukti menghilangkan kebutuhan operasi JOIN dalam menampilkan riwayat pengajuan bantuan beserta identitas warga, sekaligus menjaga performa pembacaan data tetap cepat dan terurut secara kronologis.
-3. Kombinasi *prepared statements*, *batching* (2.000 baris/siklus), dan eksekusi konkuren (`concurrency=50`) mampu menyelesaikan pemuatan ratusan ribu data secara stabil tanpa kehabisan memori.
+3. Kombinasi *prepared statements*, *batching* (2.000 baris/siklus), dan eksekusi konkuren (`concurrency=50`) mampu menyelesaikan pemuatan data secara stabil tanpa kehabisan memori.
