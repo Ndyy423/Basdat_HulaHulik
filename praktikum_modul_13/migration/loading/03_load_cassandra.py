@@ -33,5 +33,6 @@ kirim_batch(
     data["verifikasi_by_warga"], "verifikasi_by_warga"
 )
 
-print(f"\n[SELESAI] Total 708.350 baris dimuat dalam {round(time.time() - start, 2)} detik.")
+total_semua = len(data["warga_by_rt"]) + len(data["pengajuan_by_warga"]) + len(data["verifikasi_by_warga"])
+print(f"\n[SELESAI] Total {total_semua} baris dimuat dalam {round(time.time() - start, 2)} detik.")
 cluster.shutdown()

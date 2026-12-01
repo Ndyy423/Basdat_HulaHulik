@@ -1,9 +1,9 @@
-import mysql.connector
+﻿import mysql.connector
 from cassandra.cluster import Cluster
 
 print("=== TAHAP 4: VALIDASI JUMLAH BARIS (MYSQL vs CASSANDRA) ===")
 mysql_conn = mysql.connector.connect(
-    host="localhost", user="root", password="", database="tepatsasar_modul10"
+    host="localhost", user="root", password="", database="tepatsasar_utama"
 )
 m_cur = mysql_conn.cursor()
 

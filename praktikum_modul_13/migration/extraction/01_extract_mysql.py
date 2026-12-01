@@ -3,7 +3,7 @@ import mysql.connector
 
 print("=== TAHAP 1: EXTRACTION DARI MYSQL ===")
 conn = mysql.connector.connect(
-    host="localhost", user="root", password="", database="tepatsasar_modul10"
+    host="localhost", user="root", password="", database="tepatsasar_utama"
 )
 cursor = conn.cursor(dictionary=True)
 
