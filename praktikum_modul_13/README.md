@@ -3,9 +3,9 @@
 | Informasi Praktikum | Keterangan |
 | :--- | :--- |
 | **Studi Kasus** | Sistem Pendataan & Verifikasi Bantuan Sosial (`tepatsasar`) |
-| **Database Sumber** | MySQL (RDBMS) — `tepatsasar_modul10` |
+| **Database Sumber** | MySQL (RDBMS) — `tepatsasar_utama` |
 | **Database Target** | Apache Cassandra 5.0 (Wide-Column NoSQL) — `tepatsasar_cassandra` |
-| **Volume Data** | 708.350 baris data dummy hasil looping (250.004 warga, 375.009 pengajuan, 83.337 verifikasi) |
+| **Volume Data** | 38 baris data dummy (15 warga, 15 pengajuan, 8 verifikasi), hasil reduksi dari dataset awal 708.350 baris |
 | **Nama / NIM** | Evan Bhagaskara — 264311068<br>Ikhzaniero Ardyana Juniar — 264311070<br>Muhammad Andy Dwi Subandi — 264311076 |
 | **Kelas / Kelompok** | *(IC / Kelompok 7)* |
 
@@ -28,7 +28,7 @@
 ## 1. Latar Belakang & Tujuan Migrasi
 
 ### 1.1 Permasalahan pada Model Relasional (MySQL)
-Sistem pendataan bantuan sosial (`tepatsasar_modul10`) menyimpan data kependudukan warga rentan, riwayat pengajuan bantuan, serta catatan verifikasi lapangan dalam skema relasional ternormalisasi. Pada skala dataset mencapai **708.350 baris**, beberapa pola pembacaan utama mengalami penurunan efisiensi:
+Sistem pendataan bantuan sosial (`tepatsasar_utama`) menyimpan data kependudukan warga rentan, riwayat pengajuan bantuan, serta catatan verifikasi lapangan dalam skema relasional ternormalisasi. Pada skala dataset besar (dataset awal mencapai **708.350 baris**, kemudian direduksi menjadi **38 baris** pada database `tepatsasar_utama` agar praktikum lebih ringan dijalankan), beberapa pola pembacaan utama mengalami penurunan efisiensi:
 1. **Ketergantungan Operasi `JOIN`:** Menampilkan riwayat pengajuan bantuan beserta identitas lengkap warga (`nik`, `nama`, `kategori_kerentanan`) mewajibkan penggabungan tabel `pengajuan_bantuan` dan `warga` pada setiap permintaan baca.
 2. **Pengurutan Kronologis Berulang:** Riwayat pengajuan dan hasil verifikasi lapangan harus selalu diurutkan dari tanggal terbaru (*descending*), yang membebani indeks B-Tree saat volume transaksi bertambah.
 3. **Skalabilitas Horizontal:** Arsitektur *single-node* RDBMS memiliki keterbatasan ketika beban penulisan (*write-heavy*) dari banyak petugas lapangan meningkat secara bersamaan.
@@ -47,7 +47,7 @@ Migrasi ke **Apache Cassandra 5.0** bertujuan untuk:
 +-------------------+       Extract        +-----------------------+
 |   MySQL Server    | ===================> |  01_extract_mysql.py  |
 | (tepatsasar_      |    (mysql-connector) |   (raw_mysql.json)    |
-|     modul10)      |                      +-----------+-----------+
+|     utama)        |                      +-----------+-----------+
 +-------------------+                                  |
                                                        v Transform & Denormalisasi
 +-------------------+    Load (Batching)   +-----------------------+
@@ -79,7 +79,7 @@ praktikum-basis-data
 ├── jalankan_cql.py                 # Eksekutor query CQL native ke server Cassandra
 ├── mysql/
 │   └── source-schema-and-data/
-│       └── modul10.sql             # Dump skema & data sumber MySQL (708.350 baris)
+│       └── tepatsasar_utama.sql    # Dump skema & data sumber MySQL (38 baris)
 ├── migration/
 │   ├── extraction/
 │   │   └── 01_extract_mysql.py     # Tahap 1: Ekstraksi 3 tabel dari MySQL
@@ -109,9 +109,9 @@ Berbeda dengan MySQL yang berfokus pada normalisasi (3NF) untuk menghindari dupl
 
 | Tabel Sumber (MySQL) | Baris | Tabel Target (Cassandra) | Struktur Primary Key | Perubahan Model Data |
 |---|---:|---|---|---|
-| `warga` | 250.004 | `warga_by_rt` | `PRIMARY KEY ((id_rt), id_warga)` | Partisi dibagi berdasarkan wilayah `id_rt` agar daftar warga per RT dibaca dalam satu partisi. |
-| `pengajuan_bantuan` + `warga` | 375.009 | `pengajuan_by_warga` | `PRIMARY KEY ((id_warga), tanggal_pengajuan, id_pengajuan)` | **Denormalisasi:** kolom `nik`, `nama_warga`, dan `kategori_kerentanan` disalin dari tabel `warga` agar riwayat bantuan tampil utuh tanpa JOIN. |
-| `verifikasi_lapangan` | 83.337 | `verifikasi_by_warga` | `PRIMARY KEY ((id_warga), tanggal_verifikasi, id_verifikasi)` | Dikelompokkan per `id_warga` dengan urutan kronologis terbaru (DESC). |
+| `warga` | 15 | `warga_by_rt` | `PRIMARY KEY ((id_rt), id_warga)` | Partisi dibagi berdasarkan wilayah `id_rt` agar daftar warga per RT dibaca dalam satu partisi. |
+| `pengajuan_bantuan` + `warga` | 15 | `pengajuan_by_warga` | `PRIMARY KEY ((id_warga), tanggal_pengajuan, id_pengajuan)` | **Denormalisasi:** kolom `nik`, `nama_warga`, dan `kategori_kerentanan` disalin dari tabel `warga` agar riwayat bantuan tampil utuh tanpa JOIN. |
+| `verifikasi_lapangan` | 8 | `verifikasi_by_warga` | `PRIMARY KEY ((id_warga), tanggal_verifikasi, id_verifikasi)` | Dikelompokkan per `id_warga` dengan urutan kronologis terbaru (DESC). |
 
 ### 4.2 Detail Definisi Skema Cassandra (`04_struktur_keyspace.cql`)
 
@@ -124,19 +124,19 @@ Berbeda dengan MySQL yang berfokus pada normalisasi (3NF) untuk menghindari dupl
 
 ### Extraction (`01_extract_mysql.py`)
 
-- Menghubungkan Python ke database `tepatsasar_modul10` menggunakan kursor berbasis kamus (`dictionary=True`).
+- Menghubungkan Python ke database `tepatsasar_utama` menggunakan kursor berbasis kamus (`dictionary=True`).
 - Mengonversi objek `datetime.date` dari MySQL menjadi string standar ISO-8601 (`YYYY-MM-DD`) agar kompatibel dengan tipe data `date` pada Cassandra.
 
 ### Transformation (`02_transform_cassandra.py`)
 
 - **Penanganan nilai NULL:** kolom `id_rt` yang bernilai `NULL` pada tabel sumber diubah menjadi nilai default `0`, karena kolom bagian dari Partition Key di Cassandra tidak boleh bernilai `NULL`.
-- **Denormalisasi berbasis in-memory lookup:** membangun indeks kamus `warga_lookup` di memori (`id_warga -> (nik, nama, kategori_kerentanan)`) untuk menggabungkan 375.009 baris `pengajuan_bantuan` dengan data warga dalam kompleksitas waktu $O(1)$ tanpa melakukan query berulang ke database.
+- **Denormalisasi berbasis in-memory lookup:** membangun indeks kamus `warga_lookup` di memori (`id_warga -> (nik, nama, kategori_kerentanan)`) untuk menggabungkan 15 baris `pengajuan_bantuan` dengan data warga dalam kompleksitas waktu $O(1)$ tanpa melakukan query berulang ke database.
 
 ### Loading (`03_load_cassandra.py`)
 
 - Menggunakan **Prepared Statements** (`session.prepare`) agar server Cassandra tidak perlu mem-parsing ulang string query CQL pada setiap baris.
 - Mengirimkan data dalam potongan (*batch*) berukuran **2.000 baris** menggunakan eksekusi konkuren (`execute_concurrent_with_args` dengan `concurrency=50`).
-- Seluruh 708.350 baris berhasil dimuat dalam waktu **264,19 detik** (kecepatan rata-rata ~2.681 baris/detik).
+- Seluruh 38 baris berhasil dimuat dalam waktu **1,86 detik** (kecepatan rata-rata ~20 baris/detik).
 
 ## 6. Pengujian CRUD & Workload Query
 
@@ -161,17 +161,17 @@ Berbeda dengan MySQL yang berfokus pada normalisasi (3NF) untuk menghindari dupl
 
 | Tabel Sumber (MySQL) | Jumlah Baris MySQL | Tabel Target (Cassandra) | Jumlah Baris Cassandra | Status Validasi |
 |---|---:|---|---:|---|
-| `warga` | 250.004 | `warga_by_rt` | 250.004 | ✅ VALID (COCOK) |
-| `pengajuan_bantuan` | 375.009 | `pengajuan_by_warga` | 375.009 | ✅ VALID (COCOK) |
-| `verifikasi_lapangan` | 83.337 | `verifikasi_by_warga` | 83.337 | ✅ VALID (COCOK) |
-| **Total Keseluruhan** | **708.350** | **Total Keseluruhan** | **708.350** | **100% VALID** |
+| `warga` | 15 | `warga_by_rt` | 15 | ✅ VALID (COCOK) |
+| `pengajuan_bantuan` | 15 | `pengajuan_by_warga` | 15 | ✅ VALID (COCOK) |
+| `verifikasi_lapangan` | 8 | `verifikasi_by_warga` | 8 | ✅ VALID (COCOK) |
+| **Total Keseluruhan** | **38** | **Total Keseluruhan** | **38** | **100% VALID** |
 
 ### 7.2 Dokumentasi Tangkapan Layar (Screenshots)
 
 Seluruh bukti tersimpan di folder `evidence/screenshots/`:
 
 1. Pembuatan Keyspace & Struktur Tabel Cassandra (`04_struktur_keyspace.cql`)
-2. Eksekusi Pipeline Extract, Transform, dan Load (708.350 baris)
+2. Eksekusi Pipeline Extract, Transform, dan Load (38 baris)
 3. Pengujian Query CRUD & Workload tanpa JOIN
 4. Validasi kecocokan data akhir MySQL vs Cassandra
 
@@ -185,6 +185,6 @@ Seluruh bukti tersimpan di folder `evidence/screenshots/`:
 
 ## 9. Kesimpulan
 
-1. Proses migrasi database dari MySQL (`tepatsasar_modul10`) ke Apache Cassandra 5.0 (`tepatsasar_cassandra`) berhasil memindahkan seluruh **708.350 baris** data dengan tingkat akurasi **100% valid** pada ketiga tabel utama.
+1. Proses migrasi database dari MySQL (`tepatsasar_utama`) ke Apache Cassandra 5.0 (`tepatsasar_cassandra`) berhasil memindahkan seluruh **38 baris** data dengan tingkat akurasi **100% valid** pada ketiga tabel utama.
 2. Penerapan *Query-Driven Modeling* dan denormalisasi terbukti menghilangkan kebutuhan operasi JOIN dalam menampilkan riwayat pengajuan bantuan beserta identitas warga, sekaligus menjaga performa pembacaan data tetap cepat dan terurut secara kronologis.
 3. Kombinasi *prepared statements*, *batching* (2.000 baris/siklus), dan eksekusi konkuren (`concurrency=50`) mampu menyelesaikan pemuatan ratusan ribu data secara stabil tanpa kehabisan memori.
