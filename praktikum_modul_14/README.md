@@ -1,110 +1,259 @@
-# Praktikum Basis Data - Modul 14
+**LEMBAR KERJA PRAKTIKUM MODUL 15**
 
-**Optimisasi Query, Transaksi, dan Evaluasi Jenis Basis Data**
+**PROYEK PERANCANGAN BASIS DATA**
 
-Studi kasus: **TepatSasar**, sistem pendataan dan verifikasi bantuan sosial (SDG 1 Tanpa Kemiskinan)
-Kelompok SDG 1 / Kelas 1C, Politeknik Negeri Madiun
+Praktik Basis Data (RPL24108) – Pertemuan 15
 
-## Anggota
+# A. Identitas Proyek Kelompok
 
-| Nama | NIM |
-|---|---|
-| Evan Bhagaskara | 264311068 |
-| Ikhzaniero Ardyana Juniar | 264311070 |
-| Muhammad Andy Dwi Subandi | 264311076 |
+| **Komponen**                     | **Keterangan**                                                                                                                                   |
+|----------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
+| Nama kelompok                    | Kelompok SDG 1 / Kelas 1C                                                                                                                        |
+| Anggota kelompok (NIM & Nama)    | Evan Bhagaskara (264311068); Ikhzaniero Ardyana Juniar (264311070); Muhammad Andy Dwi Subandi (264311076)                                        |
+| Objek & proses bisnis organisasi | TepatSasar, sistem pendataan dan verifikasi bantuan sosial (SDG 1 Tanpa Kemiskinan): pendataan warga, pengajuan bantuan, dan verifikasi lapangan |
+| DBMS sumber                      | MySQL 8.4.3 (InnoDB)                                                                                                                             |
+| DBMS tujuan migrasi              | Apache Cassandra 5.0, keyspace tepatsasar_cassandra                                                                                              |
+| Tautan repositori Git            | https://github.com/Ndyy423/Basdat_HulaHulik.git                                                                                                  |
 
-## Lingkungan
+# Pre-Test
 
-| Komponen | Keterangan |
-|---|---|
-| DBMS | MySQL 8.4.3 (InnoDB) |
-| Alat | Laragon, phpMyAdmin, terminal MySQL |
-| Basis data | `tepatsasar_utama` ditambah data sintetis (dummy) |
-| DBMS tambahan (Modul 13) | Apache Cassandra 5.0, hanya dianalisis, tidak diukur pada modul ini |
+1\. Mengapa perancangan struktur basis data harus berangkat dari
+pemahaman proses bisnis organisasi?
 
-## Struktur Repository
+Jawaban:
 
-```
-praktikum-basis-data/
-├── mysql/
-│   ├── seed/
-│   │   └── seed-large-data.sql
-│   ├── query/
-│   │   ├── query-before.sql
-│   │   └── query-after.sql
-│   ├── index/
-│   │   └── index-optimization.sql
-│   └── transaction/
-│       └── transaction-test.sql
-├── evidence/
-│   ├── explain-before/
-│   ├── explain-after/
-│   └── transaction/
-├── analysis/
-│   └── performance-and-tradeoff.md
-└── README.md
-```
+<table>
+<colgroup>
+<col style="width: 100%" />
+</colgroup>
+<tbody>
+<tr class="odd">
+<td><p>Basis data dibuat untuk mendukung kegiatan nyata organisasi,
+sehingga strukturnya harus sesuai dengan alur kerja tersebut. Dengan
+memahami proses bisnis, perancang dapat:</p>
+<blockquote>
+<p>• menentukan data yang benar-benar perlu disimpan;</p>
+<p>• menetapkan entitas, atribut, dan relasi antardata dengan tepat;
+dan</p>
+<p>• mengurangi risiko data ganda, data yang terlewat, atau struktur
+yang harus dirombak.</p>
+</blockquote></td>
+</tr>
+</tbody>
+</table>
 
-| Berkas | Isi |
-|---|---|
-| `mysql/seed/seed-large-data.sql` | Data sintetis ukuran sedang agar perbedaan EXPLAIN terlihat |
-| `mysql/query/query-before.sql` | Query Q1, Q2, Q3, Q3b sebelum optimisasi |
-| `mysql/query/query-after.sql` | Query setelah optimisasi (Q1 ditulis ulang) |
-| `mysql/index/index-optimization.sql` | Pembuatan indeks dan penghapusan indeks redundan |
-| `mysql/transaction/transaction-test.sql` | Test A (COMMIT), B (ROLLBACK), C (procedure), D (isolasi) |
-| `evidence/explain-before/` | Screenshot EXPLAIN dan EXPLAIN ANALYZE sebelum optimisasi |
-| `evidence/explain-after/` | Screenshot EXPLAIN dan EXPLAIN ANALYZE sesudah optimisasi |
-| `evidence/transaction/` | 15 screenshot pengujian transaksi |
-| `analysis/performance-and-tradeoff.md` | Tabel perbandingan, analisis, dan trade-off |
+2\. Bagaimana cara memastikan struktur data pada DBMS tujuan tetap
+selaras dengan kebutuhan data organisasi?
 
-## Cara Menjalankan
+Jawaban:
 
-1. **Siapkan data.** Impor `tepatsasar_utama.sql`, lalu jalankan `mysql/seed/seed-large-data.sql` (disarankan lewat terminal, bukan phpMyAdmin).
-2. **Ukur kondisi sebelum.** Jalankan `mysql/query/query-before.sql`. Ambil screenshot `EXPLAIN` dan jalankan `EXPLAIN ANALYZE` 3 kali per query. Simpan di `evidence/explain-before/`.
-3. **Optimisasi.** Jalankan `mysql/index/index-optimization.sql`.
-4. **Ukur kondisi sesudah.** Jalankan `mysql/query/query-after.sql` dengan cara yang sama. Simpan di `evidence/explain-after/`.
-5. **Uji transaksi.** Jalankan `mysql/transaction/transaction-test.sql` per test, satu kali tekan Go untuk tiap blok. Simpan di `evidence/transaction/`.
+<table>
+<colgroup>
+<col style="width: 100%" />
+</colgroup>
+<tbody>
+<tr class="odd">
+<td><p>Keselarasan dipastikan dengan membandingkan struktur di DBMS
+tujuan dengan proses bisnis dan data pada DBMS sumber. Langkahnya
+sebagai berikut:</p>
+<blockquote>
+<p>• memetakan setiap proses bisnis ke tabel atau koleksi yang
+sesuai;</p>
+<p>• menyesuaikan rancangan dengan karakteristik DBMS tujuan, tanpa
+menghilangkan data atau hubungan yang penting;</p>
+<p>• memeriksa jumlah dan isi data setelah migrasi; dan</p>
+<p>• menguji apakah kebutuhan data dalam proses bisnis dapat dipenuhi
+melalui operasi pada DBMS tujuan.</p>
+</blockquote></td>
+</tr>
+</tbody>
+</table>
 
-Catatan: pengujian mengubah data warga id 4 (Rina) dan menambah baris pada `pengajuan_bantuan` serta `riwayat_perubahan`. Disarankan memakai salinan database, atau mencadangkan data lebih dulu.
+3\. Operasi dasar apa saja yang wajib dibuktikan saat unjuk kerja pada
+DBMS tujuan migrasi?
 
-## Query yang Dioptimisasi
+Jawaban:
 
-| Kode | Kebutuhan | Strategi |
-|---|---|---|
-| Q1 | Rekap pengajuan `diajukan` Oktober 2026 per jenis bantuan dan kategori kerentanan | Tulis ulang filter tanggal (tanpa `YEAR()` dan `MONTH()`) |
-| Q2 | Rekap hasil verifikasi periode Oktober-November 2026 | Covering index `(tanggal_verifikasi, hasil_verifikasi)` |
-| Q3 | 5 riwayat pengajuan terbaru warga id 1 | Indeks komposit `(id_warga, tanggal_pengajuan)` |
-| Q3b | 5 riwayat pengajuan terbaru warga id 2500 | Indeks komposit yang sama |
+<table>
+<colgroup>
+<col style="width: 100%" />
+</colgroup>
+<tbody>
+<tr class="odd">
+<td><p>Operasi yang wajib dibuktikan adalah CRUD, yang terdiri atas:</p>
+<blockquote>
+<p>• INSERT, untuk menambahkan data baru;</p>
+<p>• SELECT, untuk menampilkan dan menyaring data;</p>
+<p>• UPDATE, untuk memperbarui data yang sudah ada; dan</p>
+<p>• DELETE, untuk menghapus data tertentu.</p>
+</blockquote>
+<p>Pada Apache Cassandra, keempat operasi dijalankan dengan CQL melalui
+cqlsh, yaitu INSERT, SELECT, UPDATE, dan DELETE.</p></td>
+</tr>
+</tbody>
+</table>
 
-## Ringkasan Hasil
+# Rancangan Basis Data Berbasis Proses Bisnis
 
-Waktu adalah rata-rata 3 percobaan `EXPLAIN ANALYZE`.
+## 1. Alur Proses Bisnis Organisasi
 
-| Query | Sebelum | Sesudah | Perubahan |
-|---|---|---|---|
-| Q1 | 4,78 ms | 2,14 ms | Lebih cepat ± 55% |
-| Q2 | 7,68 ms | 1,22 ms | Lebih cepat ± 84% |
-| Q3 (id 1) | 0,316 ms | 1,10 ms | **Lebih lambat ± 3,5 kali** |
-| Q3b (id 2500) | 0,122 ms | 0,124 ms | Tidak berubah |
+|                                         |
+|-----------------------------------------|
+| ![Proses bisnis](../design/proses_bisnis.png)  |
 
-Q3 lebih lambat setelah optimisasi. Pengukuran kontrol dengan `USE INDEX (idx_pengajuan_tanggal)` menghasilkan 0,299 ms, sehingga kenaikan waktu berasal dari rencana eksekusi yang baru, bukan dari kondisi mesin. Penjelasan lengkap ada di `analysis/performance-and-tradeoff.md`.
+## 2. Rancangan Struktur Database
 
-## Ringkasan Pengujian Transaksi
+|                                         |
+|-----------------------------------------|
+| ![Rancangan database](../design/rancangan_database.png)  |
 
-Skenario: pencatatan pengajuan bantuan untuk warga id 4. Tiga langkah harus atomik: `INSERT` pengajuan, `UPDATE warga.jumlah_pengajuan`, dan `INSERT` log pada `riwayat_perubahan`.
+# B. Pemetaan Proses Bisnis ke Struktur Database
 
-| Test | Hasil |
-|---|---|
-| A: `COMMIT` | Counter 1 menjadi 2; satu baris riwayat baru |
-| B: `ROLLBACK` manual | 4 di dalam transaksi, kembali ke 3 setelah `ROLLBACK` |
-| C1: procedure berhasil | Counter naik, transaksi tersimpan |
-| C2: procedure dengan petugas tidak valid | ERROR 1452; seluruh perubahan dibatalkan |
-| Konsistensi | Kolom `jumlah_pengajuan` sama dengan jumlah baris aktual (3 = 3) |
-| D: isolasi | Sesi lain tetap melihat nilai lama sebelum `COMMIT` |
+| **No.** | **Proses Bisnis Utama**                    | **Tabel di MySQL (Jika Tetap)**                                     | **Struktur / Koleksi di DBMS Tujuan**                                                             |
+|---------|--------------------------------------------|---------------------------------------------------------------------|---------------------------------------------------------------------------------------------------|
+| 1       | Pendataan warga prasejahtera               | warga, rt, petugas                                                  | warga_by_rt: partisi per id_rt                                                                    |
+| 2       | Pengajuan bantuan dan pemantauan statusnya | pengajuan_bantuan, warga (juga riwayat_perubahan sebagai log audit) | pengajuan_by_warga: partisi per id_warga, terbaru di urutan atas, identitas warga didenormalisasi |
+| 3       | Verifikasi lapangan                        | verifikasi_lapangan, petugas                                        | verifikasi_by_warga: partisi per id_warga, terbaru di urutan atas                                 |
 
-## Batasan
+# Skrip Pembuatan Database
 
-- Data uji sintetis sekitar 15.000 baris pada satu laptop dan satu node MySQL; selisih waktu hanya dalam milidetik dan tidak dapat diekstrapolasi ke sistem produksi.
-- Biaya tulis indeks dan kinerja Cassandra tidak diukur.
-- Test D memakai terminal Laragon dan phpMyAdmin sebagai dua sesi karena Laragon tidak bisa membuka 2 terminal.
-- Tidak dilakukan benchmark tujuh jenis DBMS maupun distributed transaction, sesuai batasan modul.
+## 1. MySQL/MariaDB (DDL dan Data Uji)
+
+Skrip: [tepatsasar_utama.sql](../mysql/tepatsasar_utama.sql) dan [index-optimization.sql](../mysql/index-optimization.sql)
+
+## 2. DBMS Tujuan (Struktur dan Data Migrasi)
+
+Skrip: [04_struktur_keyspace.cql](../target-db/04_struktur_keyspace.cql) dan [modul15_crud.cql](../target-db/modul15_crud.cql)
+
+# C. Bukti Unjuk Kerja CRUD pada DBMS Tujuan
+
+<table>
+<colgroup>
+<col style="width: 17%" />
+<col style="width: 41%" />
+<col style="width: 41%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th><strong>Operasi</strong></th>
+<th><strong>Perintah yang Dijalankan</strong></th>
+<th><strong>Hasil / Kondisi Data Setelah Eksekusi</strong></th>
+</tr>
+<tr class="odd">
+<th>SELECT</th>
+<th>SELECT id_warga, nama_warga, tanggal_pengajuan, id_pengajuan,
+jenis_bantuan, status_pengajuan<br />
+FROM tepatsasar_cassandra.pengajuan_by_warga<br />
+WHERE id_warga = 1;</th>
+<th>4 baris milik Budi (id_pengajuan 8, 7, 2, 1), terurut dari tanggal
+terbaru.</th>
+</tr>
+<tr class="header">
+<th>INSERT</th>
+<th>INSERT INTO tepatsasar_cassandra.pengajuan_by_warga (id_warga,
+tanggal_pengajuan, id_pengajuan, nik, nama_warga, kategori_kerentanan,
+jenis_bantuan, status_pengajuan)<br />
+VALUES (1, '2026-11-28', 999001, '3577010101010001', 'Budi', 'lansia',
+'BLT', 'diajukan');</th>
+<th>Baris 999001 (BLT) bertambah dengan status diajukan.</th>
+</tr>
+<tr class="odd">
+<th>UPDATE</th>
+<th>UPDATE tepatsasar_cassandra.pengajuan_by_warga<br />
+SET status_pengajuan = 'disetujui'<br />
+WHERE id_warga = 1 AND tanggal_pengajuan = '2026-11-28' AND id_pengajuan
+= 999001;</th>
+<th>Status baris 999001 menjadi disetujui.</th>
+</tr>
+<tr class="header">
+<th>DELETE</th>
+<th>DELETE FROM tepatsasar_cassandra.pengajuan_by_warga<br />
+WHERE id_warga = 1 AND tanggal_pengajuan = '2026-11-28' AND id_pengajuan
+= 999001;</th>
+<th>Baris 999001 hilang; SELECT menampilkan kembali 4 baris.</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+
+## Screenshot Hasil Eksekusi
+
+**1. SELECT**
+
+![01_select](../evidence/01_select.png)
+
+**2. INSERT**
+
+![02_insert](../evidence/02_insert.png)
+
+**3. UPDATE**
+
+![03_update](../evidence/03_update.png)
+
+**4. DELETE dan Verifikasi (SELECT)**
+
+![04_delete](../evidence/04_delete.png)
+
+# Post-Test
+
+1\. Jelaskan keterkaitan antara proses bisnis organisasi yang Anda pilih
+dengan struktur database yang dibuat!
+
+Jawaban:
+
+|                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Proses bisnis TepatSasar terdiri atas pendataan warga, pengajuan bantuan, dan verifikasi lapangan. Setiap proses memiliki wadah data sendiri. Di MySQL, data warga disimpan pada tabel warga, pengajuan pada pengajuan_bantuan, dan hasil survei pada verifikasi_lapangan, yang dihubungkan dengan Foreign Key. Di Cassandra, tabel dirancang berdasarkan kebutuhan baca: warga_by_rt untuk daftar warga per RT, pengajuan_by_warga untuk riwayat pengajuan, dan verifikasi_by_warga untuk riwayat verifikasi. |
+
+2\. Apa perbedaan cara menjalankan SELECT, INSERT, UPDATE, dan DELETE
+antara MySQL dan DBMS tujuan kelompok Anda?
+
+Jawaban:
+
+<table>
+<colgroup>
+<col style="width: 100%" />
+</colgroup>
+<tbody>
+<tr class="odd">
+<td>Perintah dasarnya mirip karena CQL menyerupai SQL, tetapi aturannya
+berbeda:<br />
+• SELECT: MySQL mendukung JOIN dan penyaringan yang fleksibel. Cassandra
+tidak mendukung JOIN, dan penyaringan sebaiknya mengikuti partition
+key.<br />
+• INSERT: MySQL menolak Primary Key yang sama, sedangkan Cassandra
+menimpa baris lama (upsert).<br />
+• UPDATE: MySQL dapat memakai berbagai kondisi WHERE. Cassandra
+mewajibkan Primary Key lengkap untuk kolom biasa, dan baris baru dapat
+terbentuk jika kunci belum ada.<br />
+• DELETE: pada percobaan kelompok, Cassandra menghapus satu baris dengan
+Primary Key lengkap. MySQL dapat menghapus berdasarkan kondisi lain dan
+tetap memeriksa Foreign Key.</td>
+</tr>
+</tbody>
+</table>
+
+3\. Kendala apa yang muncul saat mengimplementasikan rancangan ke DBMS
+tujuan dan bagaimana kelompok menyelesaikannya?
+
+Jawaban:
+
+<table>
+<colgroup>
+<col style="width: 100%" />
+</colgroup>
+<tbody>
+<tr class="odd">
+<td>Kendala saat implementasi pada Modul 13 dan penyelesaiannya:<br />
+• cassandra-driver gagal dijalankan pada Python 3.13 karena modul
+asyncore sudah dihapus. Solusinya memasang pyasyncore.<br />
+• Ekstensi Database Client di VS Code gagal terhubung karena driver JDBC
+tidak terunduh. Solusinya membuat skrip jalankan_cql.py untuk
+mengeksekusi CQL.<br />
+• Sebagian id_rt bernilai NULL, padahal kolom Primary Key di Cassandra
+tidak boleh NULL. Solusinya mengubah NULL menjadi 0 pada tahap
+transformasi.</td>
+</tr>
+</tbody>
+</table>
